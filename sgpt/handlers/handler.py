@@ -115,14 +115,19 @@ class Handler:
             additional_kwargs["tools"] = functions
             additional_kwargs["parallel_tool_calls"] = False
 
-        response = completion(
-            model=model,
-            temperature=temperature,
-            top_p=top_p,
-            messages=messages,
-            stream=True,
+        completion_kwargs = {
+            "model": model,
+            "temperature": temperature,
+            "messages": messages,
+            "stream": True,
             **additional_kwargs,
-        )
+        }
+        # Bedrock Anthropic models do not allow both temperature and top_p
+        # to be specified. Only include top_p when explicitly changed from
+        # its default (1.0 is a no-op meaning "consider all tokens").
+        if top_p != 1.0:
+            completion_kwargs["top_p"] = top_p
+        response = completion(**completion_kwargs)
 
         try:
             for chunk in response:
